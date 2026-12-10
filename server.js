@@ -229,8 +229,12 @@ http.createServer(async (req, res) => {
   try {
     if (req.method === "GET" && FILES[url.pathname]) {
       const [file, type] = FILES[url.pathname];
+      // look in the public folder first, then next to server.js (in case the files were uploaded without the folder)
       return fs.readFile(path.join(PUBLIC, file), (err, data) => {
-        if (err) { res.writeHead(404); return res.end("Not found"); }
+        if (err) return fs.readFile(path.join(__dirname, file), (err2, data2) => {
+          if (err2) { res.writeHead(404, { "Content-Type": "text/plain" }); return res.end(`Missing file: ${file}. Upload it to GitHub inside a folder named "public".`); }
+          res.writeHead(200, { "Content-Type": type, "Cache-Control": "no-cache" }); res.end(data2);
+        });
         res.writeHead(200, { "Content-Type": type, "Cache-Control": file === "index.html" ? "no-cache" : "max-age=86400" }); res.end(data);
       });
     }
